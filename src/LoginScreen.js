@@ -1,175 +1,174 @@
 // src/LoginScreen.js
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { auth, db } from "./firebase";
 import {
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 
 export default function LoginScreen({ onLogin }) {
-  const [step, setStep] = useState("phone"); // phone | otp
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [mode, setMode] = useState("login"); // login | register | forgot
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [confirm, setConfirm] = useState(null);
-  const recaptchaRef = useRef(null);
+  const [success, setSuccess] = useState("");
 
-  // ── Send OTP ──────────────────────────────────────────────
-  const sendOTP = async () => {
-    setError("");
-    if (phone.length !== 10) {
-      setError("Please enter a valid 10-digit mobile number.");
-      return;
-    }
+  const clearMessages = () => { setError(""); setSuccess(""); };
+
+  const handleRegister = async () => {
+    clearMessages();
+    if (!email || !password || !confirmPassword) { setError("Please fill in all fields."); return; }
+    if (!email.includes("@")) { setError("Please enter a valid email address."); return; }
+    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
+    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
     setLoading(true);
     try {
-      if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(
-          auth,
-          "recaptcha-container",
-          { size: "invisible" }
-        );
-      }
-      const fullPhone = `+91${phone}`;
-      const result = await signInWithPhoneNumber(
-        auth,
-        fullPhone,
-        window.recaptchaVerifier
-      );
-      setConfirm(result);
-      setStep("otp");
-    } catch (err) {
-      console.error(err);
-      setError("Failed to send OTP. Please check the number and try again.");
-      if (window.recaptchaVerifier) {
-        window.recaptchaVerifier.clear();
-        window.recaptchaVerifier = null;
-      }
-    }
-    setLoading(false);
-  };
-
-  // ── Verify OTP ────────────────────────────────────────────
-  const verifyOTP = async () => {
-    setError("");
-    const code = otp.join("");
-    if (code.length !== 6) {
-      setError("Please enter the full 6-digit OTP.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const result = await confirm.confirm(code);
+      const result = await createUserWithEmailAndPassword(auth, email, password);
       const uid = result.user.uid;
-
-      // Check if user profile already exists
-      const userRef = doc(db, "users", uid);
-      const userSnap = await getDoc(userRef);
-
-      if (!userSnap.exists()) {
-        // New user — create basic profile in Firestore
-        await setDoc(userRef, {
-          uid,
-          phone: `+91${phone}`,
-          createdAt: serverTimestamp(),
-          profileComplete: false,
-        });
-        onLogin(result.user, false); // false = needs to complete profile
-      } else {
-        onLogin(result.user, userSnap.data().profileComplete);
-      }
+      await setDoc(doc(db, "users", uid), {
+        uid, email,
+        createdAt: serverTimestamp(),
+        profileComplete: false,
+      });
+      onLogin(result.user, false);
     } catch (err) {
-      console.error(err);
-      setError("Invalid OTP. Please try again.");
+      if (err.code === "auth/email-already-in-use") setError("This email is already registered. Please sign in.");
+      else if (err.code === "auth/weak-password") setError("Password is too weak. Use at least 6 characters.");
+      else setError("Registration failed. Please try again.");
     }
     setLoading(false);
   };
 
-  const handleOtpChange = (val, idx) => {
-    const newOtp = [...otp];
-    newOtp[idx] = val.replace(/\D/, "").slice(-1);
-    setOtp(newOtp);
-    if (val && idx < 5) document.getElementById(`otp-${idx + 1}`)?.focus();
+  const handleLogin = async () => {
+    clearMessages();
+    if (!email || !password) { setError("Please enter your email and password."); return; }
+    setLoading(true);
+    try {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      const snap = await getDoc(doc(db, "users", result.user.uid));
+      const profileComplete = snap.exists() ? snap.data().profileComplete : false;
+      onLogin(result.user, profileComplete);
+    } catch (err) {
+      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") setError("Incorrect email or password. Please try again.");
+      else if (err.code === "auth/too-many-requests") setError("Too many attempts. Please try again later.");
+      else setError("Login failed. Please try again.");
+    }
+    setLoading(false);
   };
 
-  // ── Styles ────────────────────────────────────────────────
+  const handleForgot = async () => {
+    clearMessages();
+    if (!email) { setError("Please enter your email address."); return; }
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setSuccess("Password reset email sent! Check your inbox.");
+    } catch (err) {
+      setError("Failed to send reset email. Try again.");
+    }
+    setLoading(false);
+  };
+
+  const handleSubmit = () => {
+    if (mode === "login") handleLogin();
+    else if (mode === "register") handleRegister();
+    else handleForgot();
+  };
+
   const S = {
     shell: { display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#F0EBE3", fontFamily: "'Palatino Linotype', Georgia, serif" },
-    app: { width: 390, minHeight: 600, background: "#FDFAF6", borderRadius: 44, padding: "52px 28px 40px", boxShadow: "0 32px 80px rgba(0,0,0,0.18)" },
-    logo: { textAlign: "center", marginBottom: 32 },
-    input: { width: "100%", background: "#FFF5F0", border: "1px solid #F0E8E2", borderRadius: 12, padding: "12px 14px", fontSize: 15, outline: "none", fontFamily: "inherit", color: "#1A0F0A", boxSizing: "border-box" },
-    btn: { width: "100%", background: loading ? "#D0B5AC" : "#B5451B", color: "#fff", border: "none", borderRadius: 16, padding: "14px", fontSize: 15, fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", fontFamily: "inherit", marginTop: 16 },
-    error: { background: "#FEE2E2", color: "#991B1B", borderRadius: 10, padding: "8px 14px", fontSize: 13, marginTop: 12 },
+    app: { width: 390, background: "#FDFAF6", borderRadius: 44, padding: "52px 28px 40px", boxShadow: "0 32px 80px rgba(0,0,0,0.18)", minHeight: 600 },
+    input: { width: "100%", background: "#FFF5F0", border: "1px solid #F0E8E2", borderRadius: 12, padding: "12px 14px", fontSize: 14, outline: "none", fontFamily: "inherit", color: "#1A0F0A", boxSizing: "border-box", marginBottom: 12 },
+    btn: { width: "100%", background: loading ? "#D0B5AC" : "#B5451B", color: "#fff", border: "none", borderRadius: 16, padding: "14px", fontSize: 15, fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", fontFamily: "inherit", marginTop: 4 },
+    error: { background: "#FEE2E2", color: "#991B1B", borderRadius: 10, padding: "10px 14px", fontSize: 13, marginBottom: 12, lineHeight: 1.5 },
+    success: { background: "#D1FAE5", color: "#065F46", borderRadius: 10, padding: "10px 14px", fontSize: 13, marginBottom: 12, lineHeight: 1.5 },
+    link: { color: "#B5451B", fontWeight: 600, cursor: "pointer" },
+    label: { fontSize: 12, fontWeight: 600, color: "#8A7067", display: "block", marginBottom: 5, letterSpacing: 0.3 },
+    tab: (active) => ({ flex: 1, padding: "10px", fontSize: 13, fontWeight: active ? 700 : 400, background: active ? "#B5451B" : "#FFF5F0", color: active ? "#fff" : "#B5451B", border: "1px solid #F5DDD4", cursor: "pointer", fontFamily: "inherit", transition: "all 0.15s" }),
   };
 
   return (
     <div style={S.shell}>
       <div style={S.app}>
-        {/* Logo */}
-        <div style={S.logo}>
-          <div style={{ fontSize: 36, fontWeight: 800, color: "#B5451B", letterSpacing: 1 }}>विवाह</div>
-          <div style={{ fontSize: 12, color: "#BBA99A", letterSpacing: 3, marginTop: 2 }}>VIVAH</div>
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <div style={{ fontSize: 40, marginBottom: 6 }}>💑</div>
+          <div style={{ fontSize: 32, fontWeight: 800, color: "#B5451B", letterSpacing: 1 }}>विवाह</div>
+          <div style={{ fontSize: 11, color: "#BBA99A", letterSpacing: 3, marginTop: 2 }}>VIVAH</div>
         </div>
 
-        {step === "phone" && (
-          <>
-            <div style={{ fontSize: 20, fontWeight: 700, color: "#1A0F0A", marginBottom: 6 }}>Enter your mobile number</div>
-            <div style={{ fontSize: 13, color: "#8A7067", marginBottom: 20 }}>We'll send a one-time password to verify your number</div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <div style={{ ...S.input, width: 60, textAlign: "center", flexShrink: 0 }}>+91</div>
-              <input
-                style={{ ...S.input, flex: 1 }}
-                type="tel"
-                placeholder="9876543210"
-                value={phone}
-                maxLength={10}
-                onChange={e => setPhone(e.target.value.replace(/\D/, ""))}
-                onKeyDown={e => e.key === "Enter" && sendOTP()}
-              />
-            </div>
-            {error && <div style={S.error}>{error}</div>}
-            <button style={S.btn} onClick={sendOTP} disabled={loading}>
-              {loading ? "Sending OTP..." : "Send OTP →"}
-            </button>
-            <div id="recaptcha-container" />
-            <div style={{ fontSize: 12, color: "#BBA99A", textAlign: "center", marginTop: 16, lineHeight: 1.5 }}>
-              By continuing you agree to our Terms of Service and Privacy Policy
-            </div>
-          </>
+        {mode !== "forgot" && (
+          <div style={{ display: "flex", borderRadius: 14, overflow: "hidden", marginBottom: 24, border: "1px solid #F5DDD4" }}>
+            <button style={S.tab(mode === "login")} onClick={() => { setMode("login"); clearMessages(); }}>Sign In</button>
+            <button style={S.tab(mode === "register")} onClick={() => { setMode("register"); clearMessages(); }}>Register</button>
+          </div>
         )}
 
-        {step === "otp" && (
-          <>
-            <div style={{ fontSize: 20, fontWeight: 700, color: "#1A0F0A", marginBottom: 6 }}>Verify your number</div>
-            <div style={{ fontSize: 13, color: "#8A7067", marginBottom: 24 }}>Enter the 6-digit OTP sent to +91 {phone}</div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 20 }}>
-              {otp.map((d, i) => (
-                <input
-                  key={i}
-                  id={`otp-${i}`}
-                  type="tel"
-                  maxLength={1}
-                  value={d}
-                  onChange={e => handleOtpChange(e.target.value, i)}
-                  onKeyDown={e => { if (e.key === "Backspace" && !otp[i] && i > 0) document.getElementById(`otp-${i - 1}`)?.focus(); }}
-                  style={{ width: 44, height: 52, textAlign: "center", fontSize: 22, fontWeight: 700, border: `2px solid ${d ? "#B5451B" : "#F5DDD4"}`, borderRadius: 12, background: d ? "#FFF5F0" : "#fff", outline: "none", fontFamily: "inherit", color: "#1A0F0A" }}
-                />
-              ))}
-            </div>
-            <div style={{ textAlign: "center", fontSize: 13, color: "#8A7067", marginBottom: 8 }}>
-              Didn't receive?{" "}
-              <span style={{ color: "#B5451B", fontWeight: 600, cursor: "pointer" }} onClick={() => { setStep("phone"); setOtp(["","","","","",""]); }}>
-                Resend OTP
-              </span>
-            </div>
-            {error && <div style={S.error}>{error}</div>}
-            <button style={S.btn} onClick={verifyOTP} disabled={loading}>
-              {loading ? "Verifying..." : "Verify & Continue →"}
-            </button>
-          </>
+        {mode === "forgot" && (
+          <div style={{ marginBottom: 20 }}>
+            <button onClick={() => { setMode("login"); clearMessages(); }} style={{ background: "none", border: "none", color: "#B5451B", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", padding: 0 }}>← Back to Sign In</button>
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#1A0F0A", marginTop: 8 }}>Reset Password</div>
+            <div style={{ fontSize: 13, color: "#8A7067", marginTop: 4 }}>We'll send a password reset link to your email</div>
+          </div>
         )}
+
+        {error && <div style={S.error}>⚠ {error}</div>}
+        {success && <div style={S.success}>✓ {success}</div>}
+
+        <div>
+          <label style={S.label}>Email Address</label>
+          <input style={S.input} type="email" placeholder="yourname@gmail.com" value={email}
+            onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSubmit()} />
+        </div>
+
+        {mode !== "forgot" && (
+          <div>
+            <label style={S.label}>Password</label>
+            <div style={{ position: "relative" }}>
+              <input style={{ ...S.input, paddingRight: 44 }}
+                type={showPassword ? "text" : "password"}
+                placeholder={mode === "register" ? "Minimum 6 characters" : "Enter your password"}
+                value={password} onChange={e => setPassword(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && handleSubmit()} />
+              <button onClick={() => setShowPassword(s => !s)} style={{ position: "absolute", right: 12, top: 11, background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "#8A7067" }}>
+                {showPassword ? "🙈" : "👁"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {mode === "register" && (
+          <div>
+            <label style={S.label}>Confirm Password</label>
+            <input style={S.input} type={showPassword ? "text" : "password"}
+              placeholder="Re-enter your password" value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSubmit()} />
+          </div>
+        )}
+
+        {mode === "login" && (
+          <div style={{ textAlign: "right", marginBottom: 8, marginTop: -4 }}>
+            <span style={{ ...S.link, fontSize: 12 }} onClick={() => { setMode("forgot"); clearMessages(); }}>Forgot password?</span>
+          </div>
+        )}
+
+        <button style={S.btn} onClick={handleSubmit} disabled={loading}>
+          {loading ? "Please wait..." : mode === "login" ? "Sign In →" : mode === "register" ? "Create Account →" : "Send Reset Link →"}
+        </button>
+
+        <div style={{ textAlign: "center", fontSize: 12, color: "#8A7067", marginTop: 20, lineHeight: 1.6 }}>
+          {mode === "login" && <>Don't have an account? <span style={S.link} onClick={() => { setMode("register"); clearMessages(); }}>Register here</span></>}
+          {mode === "register" && <>Already have an account? <span style={S.link} onClick={() => { setMode("login"); clearMessages(); }}>Sign in</span></>}
+        </div>
+
+        <div style={{ textAlign: "center", fontSize: 11, color: "#BBA99A", marginTop: 16, lineHeight: 1.5 }}>
+          By continuing you agree to our Terms of Service and Privacy Policy
+        </div>
       </div>
     </div>
   );
