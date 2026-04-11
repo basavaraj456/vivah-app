@@ -72,7 +72,7 @@ function ProfileDetail({ profile, onBack, liked, onLike }) {
       </div>
       <div style={{ padding: "0 20px 24px" }}>
         {/* Hero */}
-        <div style={{ textAlign: "center", marginBottom: 20, padding: "20px 0", background: "#FFF5F0", borderRadius: 20, marginBottom: 16 }}>
+        <div style={{ textAlign: "center", marginBottom: 20, padding: "20px 0", background: "#FFF5F0", borderRadius: 20 }}>
           <Avatar name={profile.name} size={96} />
           <div style={{ fontSize: 22, fontWeight: 700, color: "#1A0F0A", marginTop: 12 }}>{profile.name}</div>
           <div style={{ fontSize: 14, color: "#8A7067" }}>{profile.profession}</div>
