@@ -10,10 +10,10 @@ import {
 import { useAuth } from "./useAuth";
 import LoginScreen from "./Loginscreen";
 import VivahOnboarding from "./VivahOnboarding";
+import { ChatRoom, ChatList } from "./ChatScreen";
 
-const ADMIN_EMAIL = "admin@vivah.com"; // 👈 Change to your email
+const ADMIN_EMAIL = "hbasavaraj0227@gmail.com"; // Change to your email
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 function calculateAge(dob) {
   if (!dob) return null;
   return Math.floor((Date.now() - new Date(dob).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
@@ -41,7 +41,6 @@ function LoadingScreen() {
   );
 }
 
-// ── Profile Card ──────────────────────────────────────────────────────────────
 function ProfileCard({ profile, liked, onLike, onView, onSendInterest, interestSent }) {
   return (
     <div style={{ background: "#fff", borderRadius: 20, padding: 16, marginBottom: 14, boxShadow: "0 2px 16px rgba(181,69,27,0.07)", border: "1px solid #F5EDE8" }}>
@@ -65,11 +64,8 @@ function ProfileCard({ profile, liked, onLike, onView, onSendInterest, interestS
           <span key={tag} style={{ background: "#FFF0EB", color: "#B5451B", fontSize: 11, borderRadius: 20, padding: "3px 10px", border: "1px solid #F5DDD4" }}>{tag}</span>
         ))}
       </div>
-      {/* Action buttons */}
       <div style={{ display: "flex", gap: 8 }}>
-        <button onClick={() => onView(profile)} style={{ flex: 1, background: "#FFF5F0", border: "1px solid #F5DDD4", color: "#B5451B", borderRadius: 12, padding: "9px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-          View Profile
-        </button>
+        <button onClick={() => onView(profile)} style={{ flex: 1, background: "#FFF5F0", border: "1px solid #F5DDD4", color: "#B5451B", borderRadius: 12, padding: "9px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>View Profile</button>
         <button onClick={() => onSendInterest(profile)} disabled={interestSent} style={{ flex: 1, background: interestSent ? "#F5F5F5" : "#B5451B", border: "none", color: interestSent ? "#8A7067" : "#fff", borderRadius: 12, padding: "9px", fontSize: 13, fontWeight: 600, cursor: interestSent ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
           {interestSent ? "✓ Sent" : "💌 Send Interest"}
         </button>
@@ -78,8 +74,7 @@ function ProfileCard({ profile, liked, onLike, onView, onSendInterest, interestS
   );
 }
 
-// ── Profile Detail ────────────────────────────────────────────────────────────
-function ProfileDetail({ profile, onBack, liked, onLike, onSendInterest, interestSent, isAccepted }) {
+function ProfileDetail({ profile, onBack, liked, onLike, onSendInterest, interestSent, isMatched, onChat }) {
   return (
     <div style={{ flex: 1, overflowY: "auto" }}>
       <div style={{ padding: "16px 20px 0" }}>
@@ -91,7 +86,7 @@ function ProfileDetail({ profile, onBack, liked, onLike, onSendInterest, interes
           <div style={{ fontSize: 22, fontWeight: 700, color: "#1A0F0A", marginTop: 12 }}>{profile.name}</div>
           <div style={{ fontSize: 14, color: "#8A7067" }}>{profile.profession}</div>
           <div style={{ fontSize: 13, color: "#B5451B", marginTop: 4 }}>📍 {profile.city || profile.state || "India"}</div>
-          {isAccepted && <div style={{ background: "#D1FAE5", color: "#065F46", borderRadius: 20, padding: "4px 14px", display: "inline-block", fontSize: 12, fontWeight: 600, marginTop: 8 }}>💚 Connected</div>}
+          {isMatched && <div style={{ background: "#D1FAE5", color: "#065F46", borderRadius: 20, padding: "4px 14px", display: "inline-block", fontSize: 12, fontWeight: 600, marginTop: 8 }}>💚 Connected</div>}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
           {[["🎂 Age", calculateAge(profile.dob) ? `${calculateAge(profile.dob)} yrs` : "—"], ["📏 Height", profile.height || "—"], ["🎓 Education", profile.education || "—"], ["🙏 Religion", profile.religion || "—"], ["💼 Profession", profile.profession || "—"], ["💰 Income", profile.income || "—"], ["🌿 Diet", profile.diet || "—"], ["👨‍👩‍👧‍👦 Family", profile.familyType || "—"]].map(([k, v]) => (
@@ -101,26 +96,26 @@ function ProfileDetail({ profile, onBack, liked, onLike, onSendInterest, interes
             </div>
           ))}
         </div>
-        {profile.about && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#1A0F0A", marginBottom: 6 }}>About</div>
-            <div style={{ fontSize: 13, color: "#5A4A40", lineHeight: 1.7 }}>{profile.about}</div>
-          </div>
-        )}
+        {profile.about && <div style={{ marginBottom: 16 }}><div style={{ fontSize: 14, fontWeight: 700, color: "#1A0F0A", marginBottom: 6 }}>About</div><div style={{ fontSize: 13, color: "#5A4A40", lineHeight: 1.7 }}>{profile.about}</div></div>}
         <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => onLike(profile.uid)} style={{ flex: 1, padding: "13px", borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: "pointer", border: `2px solid #e74c6b`, background: liked ? "#e74c6b" : "#fff", color: liked ? "#fff" : "#e74c6b", fontFamily: "inherit" }}>
-            {liked ? "♥ Liked" : "♡ Like"}
-          </button>
-          <button onClick={() => onSendInterest(profile)} disabled={interestSent} style={{ flex: 1, padding: "13px", borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: interestSent ? "not-allowed" : "pointer", border: "none", background: interestSent ? "#F5F5F5" : "#B5451B", color: interestSent ? "#8A7067" : "#fff", fontFamily: "inherit" }}>
-            {interestSent ? "✓ Interest Sent" : "💌 Send Interest"}
-          </button>
+          {isMatched ? (
+            <button onClick={onChat} style={{ flex: 1, padding: "13px", borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: "pointer", border: "none", background: "#22C55E", color: "#fff", fontFamily: "inherit" }}>💬 Send Message</button>
+          ) : (
+            <>
+              <button onClick={() => onLike(profile.uid)} style={{ flex: 1, padding: "13px", borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: "pointer", border: "2px solid #e74c6b", background: liked ? "#e74c6b" : "#fff", color: liked ? "#fff" : "#e74c6b", fontFamily: "inherit" }}>
+                {liked ? "♥ Liked" : "♡ Like"}
+              </button>
+              <button onClick={() => onSendInterest(profile)} disabled={interestSent} style={{ flex: 1, padding: "13px", borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: interestSent ? "not-allowed" : "pointer", border: "none", background: interestSent ? "#F5F5F5" : "#B5451B", color: interestSent ? "#8A7067" : "#fff", fontFamily: "inherit" }}>
+                {interestSent ? "✓ Interest Sent" : "💌 Send Interest"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-// ── Interests Tab ─────────────────────────────────────────────────────────────
 function InterestsTab({ currentUid, profiles }) {
   const [received, setReceived] = useState([]);
   const [sent, setSent] = useState([]);
@@ -128,142 +123,73 @@ function InterestsTab({ currentUid, profiles }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Listen to received interests
-    const q1 = query(
-      collection(db, "interests"),
-      where("toUid", "==", currentUid),
-      orderBy("createdAt", "desc")
-    );
-    const unsub1 = onSnapshot(q1, snap => {
-      setReceived(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    });
-
-    // Listen to sent interests
-    const q2 = query(
-      collection(db, "interests"),
-      where("fromUid", "==", currentUid),
-      orderBy("createdAt", "desc")
-    );
-    const unsub2 = onSnapshot(q2, snap => {
-      setSent(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-
+    const q1 = query(collection(db, "interests"), where("toUid", "==", currentUid), orderBy("createdAt", "desc"));
+    const unsub1 = onSnapshot(q1, snap => { setReceived(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); });
+    const q2 = query(collection(db, "interests"), where("fromUid", "==", currentUid), orderBy("createdAt", "desc"));
+    const unsub2 = onSnapshot(q2, snap => setSent(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     return () => { unsub1(); unsub2(); };
   }, [currentUid]);
 
   const handleAccept = async (interest) => {
     try {
       await updateDoc(doc(db, "interests", interest.id), { status: "accepted" });
-      // Add to both users' matches
       await updateDoc(doc(db, "users", currentUid), { matches: arrayUnion(interest.fromUid) });
       await updateDoc(doc(db, "users", interest.fromUid), { matches: arrayUnion(currentUid) });
     } catch (err) { console.error(err); }
   };
 
   const handleReject = async (interest) => {
-    try {
-      await updateDoc(doc(db, "interests", interest.id), { status: "rejected" });
-    } catch (err) { console.error(err); }
+    try { await updateDoc(doc(db, "interests", interest.id), { status: "rejected" }); }
+    catch (err) { console.error(err); }
   };
 
   const getProfile = (uid) => profiles.find(p => p.uid === uid);
-
-  const statusBadge = (status) => {
-    if (status === "accepted") return { bg: "#D1FAE5", color: "#065F46", text: "✓ Accepted" };
-    if (status === "rejected") return { bg: "#FEE2E2", color: "#991B1B", text: "✗ Rejected" };
-    return { bg: "#FEF3C7", color: "#92400E", text: "⏳ Pending" };
-  };
-
+  const statusBadge = (s) => s === "accepted" ? { bg: "#D1FAE5", color: "#065F46", text: "✓ Accepted" } : s === "rejected" ? { bg: "#FEE2E2", color: "#991B1B", text: "✗ Rejected" } : { bg: "#FEF3C7", color: "#92400E", text: "⏳ Pending" };
   const pendingCount = received.filter(r => r.status === "pending").length;
 
   return (
     <div style={{ padding: 16 }}>
-      {/* Tabs */}
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <button onClick={() => setActiveTab("received")} style={{ flex: 1, padding: "10px", fontSize: 13, fontWeight: activeTab === "received" ? 700 : 400, background: activeTab === "received" ? "#B5451B" : "#fff", color: activeTab === "received" ? "#fff" : "#8A7067", border: "1px solid #F5DDD4", borderRadius: 12, cursor: "pointer", fontFamily: "inherit" }}>
-          Received {pendingCount > 0 && <span style={{ background: "#fff", color: "#B5451B", borderRadius: "50%", padding: "1px 6px", fontSize: 11, fontWeight: 700, marginLeft: 4 }}>{pendingCount}</span>}
-        </button>
-        <button onClick={() => setActiveTab("sent")} style={{ flex: 1, padding: "10px", fontSize: 13, fontWeight: activeTab === "sent" ? 700 : 400, background: activeTab === "sent" ? "#B5451B" : "#fff", color: activeTab === "sent" ? "#fff" : "#8A7067", border: "1px solid #F5DDD4", borderRadius: 12, cursor: "pointer", fontFamily: "inherit" }}>
-          Sent ({sent.length})
-        </button>
+        {[["received", `Received${pendingCount > 0 ? ` (${pendingCount})` : ""}`], ["sent", `Sent (${sent.length})`]].map(([id, label]) => (
+          <button key={id} onClick={() => setActiveTab(id)} style={{ flex: 1, padding: "10px", fontSize: 13, fontWeight: activeTab === id ? 700 : 400, background: activeTab === id ? "#B5451B" : "#fff", color: activeTab === id ? "#fff" : "#8A7067", border: "1px solid #F5DDD4", borderRadius: 12, cursor: "pointer", fontFamily: "inherit" }}>{label}</button>
+        ))}
       </div>
-
-      {loading ? (
-        <div style={{ textAlign: "center", padding: "40px 0", color: "#8A7067" }}>Loading...</div>
-      ) : activeTab === "received" ? (
-        received.length === 0 ? (
+      {loading ? <div style={{ textAlign: "center", padding: "40px 0", color: "#8A7067" }}>Loading...</div> :
+        (activeTab === "received" ? received : sent).length === 0 ? (
           <div style={{ textAlign: "center", padding: "48px 24px" }}>
             <div style={{ fontSize: 48, marginBottom: 12 }}>💌</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#1A0F0A", marginBottom: 8 }}>No interests yet</div>
-            <div style={{ fontSize: 13, color: "#8A7067" }}>When someone sends you interest it will appear here</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: "#1A0F0A", marginBottom: 8 }}>No interests {activeTab}</div>
+            <div style={{ fontSize: 13, color: "#8A7067" }}>{activeTab === "received" ? "When someone sends you interest it will appear here" : "Browse profiles and send interest to connect"}</div>
           </div>
-        ) : received.map(interest => {
-          const p = getProfile(interest.fromUid);
+        ) : (activeTab === "received" ? received : sent).map(interest => {
+          const uid = activeTab === "received" ? interest.fromUid : interest.toUid;
+          const p = getProfile(uid);
           const badge = statusBadge(interest.status);
           return (
             <div key={interest.id} style={{ background: "#fff", borderRadius: 18, padding: 14, marginBottom: 12, border: `1px solid ${interest.status === "accepted" ? "#A7F3D0" : interest.status === "rejected" ? "#FECACA" : "#F5EDE8"}` }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: interest.message || (interest.status === "pending" && activeTab === "received") ? 10 : 0 }}>
                 <Avatar name={p?.name || "?"} size={52} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#1A0F0A" }}>{p?.name || "Unknown"}</div>
                   <div style={{ fontSize: 12, color: "#8A7067" }}>{p?.profession} • {p?.city || p?.state}</div>
-                  <div style={{ fontSize: 11, color: "#BBA99A", marginTop: 2 }}>
-                    {interest.createdAt?.toDate().toLocaleDateString() || ""}
-                  </div>
                 </div>
                 <span style={{ background: badge.bg, color: badge.color, fontSize: 11, fontWeight: 600, borderRadius: 20, padding: "3px 10px" }}>{badge.text}</span>
               </div>
-              {interest.message && (
-                <div style={{ background: "#FFF5F0", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#5A4A40", marginBottom: 10, fontStyle: "italic" }}>
-                  "{interest.message}"
-                </div>
-              )}
-              {interest.status === "pending" && (
+              {interest.message && <div style={{ background: "#FFF5F0", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#5A4A40", marginBottom: 10, fontStyle: "italic" }}>"{interest.message}"</div>}
+              {interest.status === "pending" && activeTab === "received" && (
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => handleAccept(interest)} style={{ flex: 1, background: "#D1FAE5", color: "#065F46", border: "none", borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                    ✓ Accept
-                  </button>
-                  <button onClick={() => handleReject(interest)} style={{ flex: 1, background: "#FEE2E2", color: "#991B1B", border: "none", borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                    ✗ Reject
-                  </button>
+                  <button onClick={() => handleAccept(interest)} style={{ flex: 1, background: "#D1FAE5", color: "#065F46", border: "none", borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>✓ Accept</button>
+                  <button onClick={() => handleReject(interest)} style={{ flex: 1, background: "#FEE2E2", color: "#991B1B", border: "none", borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>✗ Reject</button>
                 </div>
               )}
             </div>
           );
         })
-      ) : (
-        sent.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "48px 24px" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>💌</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#1A0F0A", marginBottom: 8 }}>No interests sent</div>
-            <div style={{ fontSize: 13, color: "#8A7067" }}>Browse profiles and send interest to connect</div>
-          </div>
-        ) : sent.map(interest => {
-          const p = getProfile(interest.toUid);
-          const badge = statusBadge(interest.status);
-          return (
-            <div key={interest.id} style={{ background: "#fff", borderRadius: 18, padding: 14, marginBottom: 12, border: "1px solid #F5EDE8" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Avatar name={p?.name || "?"} size={52} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#1A0F0A" }}>{p?.name || "Unknown"}</div>
-                  <div style={{ fontSize: 12, color: "#8A7067" }}>{p?.profession} • {p?.city || p?.state}</div>
-                  <div style={{ fontSize: 11, color: "#BBA99A", marginTop: 2 }}>
-                    {interest.createdAt?.toDate().toLocaleDateString() || ""}
-                  </div>
-                </div>
-                <span style={{ background: badge.bg, color: badge.color, fontSize: 11, fontWeight: 600, borderRadius: 20, padding: "3px 10px" }}>{badge.text}</span>
-              </div>
-            </div>
-          );
-        })
-      )}
+      }
     </div>
   );
 }
 
-// ── Send Interest Modal ───────────────────────────────────────────────────────
 function SendInterestModal({ profile, onSend, onClose, loading }) {
   const [message, setMessage] = useState("");
   return (
@@ -274,18 +200,11 @@ function SendInterestModal({ profile, onSend, onClose, loading }) {
           <div style={{ fontSize: 17, fontWeight: 700, color: "#1A0F0A", marginTop: 10 }}>Send Interest to {profile.name?.split(" ")[0]}</div>
           <div style={{ fontSize: 13, color: "#8A7067", marginTop: 4 }}>Add a personal message (optional)</div>
         </div>
-        <textarea
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          placeholder="e.g. Hi, I came across your profile and would love to connect..."
-          maxLength={200}
-          style={{ width: "100%", background: "#FFF5F0", border: "1px solid #F0E8E2", borderRadius: 12, padding: "12px 14px", fontSize: 14, outline: "none", fontFamily: "inherit", color: "#1A0F0A", boxSizing: "border-box", height: 90, resize: "none", lineHeight: 1.5, marginBottom: 8 }}
-        />
+        <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Hi, I came across your profile and would love to connect..." maxLength={200}
+          style={{ width: "100%", background: "#FFF5F0", border: "1px solid #F0E8E2", borderRadius: 12, padding: "12px 14px", fontSize: 14, outline: "none", fontFamily: "inherit", color: "#1A0F0A", boxSizing: "border-box", height: 90, resize: "none", lineHeight: 1.5, marginBottom: 8 }} />
         <div style={{ fontSize: 11, color: "#BBA99A", textAlign: "right", marginBottom: 16 }}>{message.length}/200</div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={onClose} style={{ flex: 1, background: "#F5F5F5", border: "none", borderRadius: 14, padding: "13px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", color: "#8A7067" }}>
-            Cancel
-          </button>
+          <button onClick={onClose} style={{ flex: 1, background: "#F5F5F5", border: "none", borderRadius: 14, padding: "13px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", color: "#8A7067" }}>Cancel</button>
           <button onClick={() => onSend(message)} disabled={loading} style={{ flex: 2, background: loading ? "#D0B5AC" : "#B5451B", border: "none", borderRadius: 14, padding: "13px", fontSize: 14, fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", fontFamily: "inherit", color: "#fff" }}>
             {loading ? "Sending..." : "💌 Send Interest"}
           </button>
@@ -295,7 +214,6 @@ function SendInterestModal({ profile, onSend, onClose, loading }) {
   );
 }
 
-// ── My Profile Tab ────────────────────────────────────────────────────────────
 function MyProfileTab({ profile, currentUser, onSignOut, onAdminOpen }) {
   const isAdmin = currentUser?.email === ADMIN_EMAIL;
   return (
@@ -309,10 +227,7 @@ function MyProfileTab({ profile, currentUser, onSignOut, onAdminOpen }) {
       {isAdmin && (
         <div onClick={onAdminOpen} style={{ background: "#1A0F0A", borderRadius: 14, padding: "14px 16px", marginBottom: 8, display: "flex", alignItems: "center", gap: 12, cursor: "pointer", border: "2px solid #B5451B" }}>
           <span style={{ fontSize: 18, width: 28, textAlign: "center" }}>⚙</span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 15, color: "#E8A598", fontWeight: 700 }}>Admin Panel</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 1 }}>Manage users, verify profiles</div>
-          </div>
+          <div style={{ flex: 1 }}><div style={{ fontSize: 15, color: "#E8A598", fontWeight: 700 }}>Admin Panel</div><div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 1 }}>Manage users, verify profiles</div></div>
           <span style={{ background: "#B5451B", color: "#fff", fontSize: 10, borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>ADMIN</span>
         </div>
       )}
@@ -331,7 +246,6 @@ function MyProfileTab({ profile, currentUser, onSignOut, onAdminOpen }) {
   );
 }
 
-// ── Admin Dashboard ───────────────────────────────────────────────────────────
 function AdminDashboard({ onBack, currentUserEmail }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -352,38 +266,22 @@ function AdminDashboard({ onBack, currentUserEmail }) {
     fetchUsers();
   }, []);
 
-  const blockUser = async (uid) => {
-    await updateDoc(doc(db, "users", uid), { blocked: true });
-    setUsers(prev => prev.map(u => u.uid === uid ? { ...u, blocked: true } : u));
-  };
-
-  const unblockUser = async (uid) => {
-    await updateDoc(doc(db, "users", uid), { blocked: false });
-    setUsers(prev => prev.map(u => u.uid === uid ? { ...u, blocked: false } : u));
-  };
-
-  const verifyUser = async (uid) => {
-    await updateDoc(doc(db, "users", uid), { verified: true });
-    setUsers(prev => prev.map(u => u.uid === uid ? { ...u, verified: true } : u));
-  };
+  const blockUser = async (uid) => { await updateDoc(doc(db, "users", uid), { blocked: true }); setUsers(prev => prev.map(u => u.uid === uid ? { ...u, blocked: true } : u)); };
+  const unblockUser = async (uid) => { await updateDoc(doc(db, "users", uid), { blocked: false }); setUsers(prev => prev.map(u => u.uid === uid ? { ...u, blocked: false } : u)); };
+  const verifyUser = async (uid) => { await updateDoc(doc(db, "users", uid), { verified: true }); setUsers(prev => prev.map(u => u.uid === uid ? { ...u, verified: true } : u)); };
 
   return (
     <div style={{ flex: 1, overflowY: "auto", background: "#F7F1EB" }}>
       <div style={{ background: "#1A0F0A", padding: "52px 20px 16px", display: "flex", alignItems: "center", gap: 12 }}>
         <button onClick={onBack} style={{ background: "none", border: "none", color: "#E8A598", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>← Back</button>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#E8A598" }}>Admin Panel</div>
-          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{currentUserEmail}</div>
-        </div>
+        <div style={{ flex: 1 }}><div style={{ fontSize: 16, fontWeight: 700, color: "#E8A598" }}>Admin Panel</div><div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{currentUserEmail}</div></div>
         <div style={{ background: "#B5451B", borderRadius: 20, padding: "3px 10px", fontSize: 11, color: "#fff", fontWeight: 600 }}>ADMIN</div>
       </div>
       <div style={{ padding: 16 }}>
         <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
           {[["👥", stats.total, "Total"], ["✓", stats.complete, "Complete"], ["🆕", stats.today, "Today"]].map(([icon, val, label]) => (
             <div key={label} style={{ flex: 1, background: "#fff", borderRadius: 14, padding: "12px 8px", textAlign: "center", border: "1px solid #F5EDE8" }}>
-              <div style={{ fontSize: 18 }}>{icon}</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: "#B5451B" }}>{val}</div>
-              <div style={{ fontSize: 11, color: "#8A7067" }}>{label}</div>
+              <div style={{ fontSize: 18 }}>{icon}</div><div style={{ fontSize: 20, fontWeight: 700, color: "#B5451B" }}>{val}</div><div style={{ fontSize: 11, color: "#8A7067" }}>{label}</div>
             </div>
           ))}
         </div>
@@ -395,11 +293,7 @@ function AdminDashboard({ onBack, currentUserEmail }) {
           ))}
         </div>
         {loading ? <div style={{ textAlign: "center", padding: "40px 0", color: "#8A7067" }}>Loading...</div> :
-          users.filter(u => {
-            if (activeTab === "pending") return !u.verified && !u.blocked;
-            if (activeTab === "blocked") return u.blocked;
-            return true;
-          }).map(u => (
+          users.filter(u => activeTab === "pending" ? !u.verified && !u.blocked : activeTab === "blocked" ? u.blocked : true).map(u => (
             <div key={u.uid} style={{ background: "#fff", borderRadius: 16, padding: 14, marginBottom: 10, border: `1px solid ${u.blocked ? "#FECACA" : "#F5EDE8"}` }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                 <Avatar name={u.name || "?"} size={44} />
@@ -427,20 +321,19 @@ function AdminDashboard({ onBack, currentUserEmail }) {
   );
 }
 
-// ── Nav ───────────────────────────────────────────────────────────────────────
 const NAV = [
   { id: "home",      icon: "⌂",  label: "Home"      },
   { id: "interests", icon: "💌", label: "Interests"  },
-  { id: "search",    icon: "🔍", label: "Search"     },
+  { id: "chats",     icon: "💬", label: "Chats"      },
   { id: "profile",   icon: "◉",  label: "Profile"   },
 ];
 
-// ── Main App ──────────────────────────────────────────────────────────────────
 function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
   const [tab, setTab] = useState("home");
   const [profiles, setProfiles] = useState([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [likedIds, setLikedIds] = useState(currentProfile?.likes || []);
+  const [matchedIds, setMatchedIds] = useState(currentProfile?.matches || []);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showAdmin, setShowAdmin] = useState(false);
@@ -448,6 +341,9 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
   const [sendingInterest, setSendingInterest] = useState(false);
   const [sentInterests, setSentInterests] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
+  const [activeChatId, setActiveChatId] = useState(null);
+  const [activeChatProfile, setActiveChatProfile] = useState(null);
 
   useEffect(() => {
     const fetchProfiles = async () => {
@@ -458,25 +354,39 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
       } catch (err) { console.error(err); }
       setLoadingProfiles(false);
     };
+
+    // Track total unread messages across all chats
+const updateUnread = () => {
+  if (matchedIds.length === 0) return;
+  let total = 0;
+  const unsubs = matchedIds.map(uid => {
+    const ids = [currentUser.uid, uid].sort();
+    const chatId = `${ids[0]}_${ids[1]}`;
+    return onSnapshot(doc(db, "chats", chatId), snap => {
+      if (snap.exists()) {
+        const count = snap.data()[`unread_${currentUser.uid}`] || 0;
+        total += count;
+        setUnreadChats(total);
+      }
+    });
+  });
+  return () => unsubs.forEach(u => u());
+};
+updateUnread();
     fetchProfiles();
 
-    // Track sent interests
-    const q2 = query(collection(db, "interests"), where("fromUid", "==", currentUser.uid));
-    const unsub = onSnapshot(q2, snap => setSentInterests(snap.docs.map(d => d.data().toUid)));
+    const unsub1 = onSnapshot(query(collection(db, "interests"), where("fromUid", "==", currentUser.uid)), snap => setSentInterests(snap.docs.map(d => d.data().toUid)));
+    const unsub2 = onSnapshot(query(collection(db, "interests"), where("toUid", "==", currentUser.uid), where("status", "==", "pending")), snap => setPendingCount(snap.size));
+    const unsub3 = onSnapshot(doc(db, "users", currentUser.uid), snap => { if (snap.exists()) setMatchedIds(snap.data().matches || []); });
 
-    // Track pending received interests count
-    const q3 = query(collection(db, "interests"), where("toUid", "==", currentUser.uid), where("status", "==", "pending"));
-    const unsub2 = onSnapshot(q3, snap => setPendingCount(snap.size));
-
-    return () => { unsub(); unsub2(); };
+    return () => { unsub1(); unsub2(); unsub3(); };
   }, [currentUser.uid]);
 
   const handleLike = async (uid) => {
     const isLiked = likedIds.includes(uid);
     setLikedIds(isLiked ? likedIds.filter(x => x !== uid) : [...likedIds, uid]);
-    try {
-      await updateDoc(doc(db, "users", currentUser.uid), { likes: isLiked ? arrayRemove(uid) : arrayUnion(uid) });
-    } catch (err) { console.error(err); }
+    try { await updateDoc(doc(db, "users", currentUser.uid), { likes: isLiked ? arrayRemove(uid) : arrayUnion(uid) }); }
+    catch (err) { console.error(err); }
   };
 
   const handleSendInterest = async (message) => {
@@ -484,17 +394,19 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
     setSendingInterest(true);
     try {
       await addDoc(collection(db, "interests"), {
-        fromUid: currentUser.uid,
-        fromName: currentProfile?.name || "",
-        toUid: interestModal.uid,
-        toName: interestModal.name || "",
-        message: message || "",
-        status: "pending",
-        createdAt: serverTimestamp(),
+        fromUid: currentUser.uid, fromName: currentProfile?.name || "",
+        toUid: interestModal.uid, toName: interestModal.name || "",
+        message: message || "", status: "pending", createdAt: serverTimestamp(),
       });
       setInterestModal(null);
     } catch (err) { console.error(err); }
     setSendingInterest(false);
+  };
+
+  const openChat = (otherProfile) => {
+    const ids = [currentUser.uid, otherProfile.uid].sort();
+    setActiveChatId(`${ids[0]}_${ids[1]}`);
+    setActiveChatProfile(otherProfile);
   };
 
   const filtered = profiles.filter(p =>
@@ -503,24 +415,25 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
     p.city?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  if (activeChatId && activeChatProfile) {
+    return (
+      <div style={appShell}><div style={appContainer}>
+        <ChatRoom chatId={activeChatId} currentUid={currentUser.uid} currentName={currentProfile?.name || ""} otherProfile={activeChatProfile} onBack={() => { setActiveChatId(null); setActiveChatProfile(null); setTab("chats"); }} />
+      </div></div>
+    );
+  }
+
   if (showAdmin) return <div style={appShell}><div style={appContainer}><AdminDashboard onBack={() => setShowAdmin(false)} currentUserEmail={currentUser.email} /></div></div>;
 
   if (selectedProfile) return (
     <div style={appShell}><div style={appContainer}>
-      <ProfileDetail
-        profile={selectedProfile} onBack={() => setSelectedProfile(null)}
-        liked={likedIds.includes(selectedProfile.uid)} onLike={handleLike}
-        onSendInterest={(p) => setInterestModal(p)}
-        interestSent={sentInterests.includes(selectedProfile.uid)}
-        isAccepted={currentProfile?.matches?.includes(selectedProfile.uid)}
-      />
+      <ProfileDetail profile={selectedProfile} onBack={() => setSelectedProfile(null)} liked={likedIds.includes(selectedProfile.uid)} onLike={handleLike} onSendInterest={p => setInterestModal(p)} interestSent={sentInterests.includes(selectedProfile.uid)} isMatched={matchedIds.includes(selectedProfile.uid)} onChat={() => openChat(selectedProfile)} />
     </div></div>
   );
 
   return (
     <div style={appShell}>
       <div style={appContainer}>
-        {/* Header */}
         <div style={{ padding: "52px 20px 14px", background: "#FDFAF6", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #F0EAE0", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
             <span style={{ fontSize: 22, fontWeight: 700, color: "#B5451B", letterSpacing: 1 }}>विवाह</span>
@@ -530,7 +443,6 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
         </div>
 
         <div style={{ flex: 1, overflowY: "auto" }}>
-          {/* HOME */}
           {tab === "home" && (
             <div style={{ padding: 16 }}>
               <div style={{ background: "linear-gradient(135deg, #B5451B, #D4725A)", borderRadius: 20, padding: "20px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -541,7 +453,7 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
                 <div style={{ fontSize: 44 }}>💑</div>
               </div>
               <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-                {[[profiles.length, "Profiles"], [sentInterests.length, "Interests Sent"], [pendingCount, "New Requests"]].map(([val, label]) => (
+                {[[profiles.length, "Profiles"], [matchedIds.length, "Connected"], [pendingCount, "New Requests"]].map(([val, label]) => (
                   <div key={label} style={{ flex: 1, background: "#FFF5F0", borderRadius: 14, padding: "10px 6px", textAlign: "center", border: "1px solid #F5DDD4" }}>
                     <div style={{ fontSize: 18, fontWeight: 700, color: "#B5451B" }}>{val}</div>
                     <div style={{ fontSize: 10, color: "#BBA99A" }}>{label}</div>
@@ -549,24 +461,19 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
                 ))}
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#1A0F0A", marginBottom: 12 }}>Suggested for You</div>
-              {loadingProfiles ? (
-                <div style={{ textAlign: "center", padding: "40px 0", color: "#8A7067" }}>Loading profiles...</div>
-              ) : profiles.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "40px 24px" }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>👥</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#1A0F0A", marginBottom: 8 }}>No profiles yet</div>
-                  <div style={{ fontSize: 13, color: "#8A7067" }}>Share the app with friends to get started!</div>
-                </div>
-              ) : filtered.map(p => (
-                <ProfileCard key={p.uid} profile={p} liked={likedIds.includes(p.uid)} onLike={handleLike} onView={setSelectedProfile} onSendInterest={(p) => setInterestModal(p)} interestSent={sentInterests.includes(p.uid)} />
-              ))}
+              {loadingProfiles ? <div style={{ textAlign: "center", padding: "40px 0", color: "#8A7067" }}>Loading profiles...</div> :
+                profiles.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "40px 24px" }}>
+                    <div style={{ fontSize: 48, marginBottom: 12 }}>👥</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: "#1A0F0A", marginBottom: 8 }}>No profiles yet</div>
+                    <div style={{ fontSize: 13, color: "#8A7067" }}>Share the app with friends to get started!</div>
+                  </div>
+                ) : filtered.map(p => <ProfileCard key={p.uid} profile={p} liked={likedIds.includes(p.uid)} onLike={handleLike} onView={setSelectedProfile} onSendInterest={p => setInterestModal(p)} interestSent={sentInterests.includes(p.uid)} />)
+              }
             </div>
           )}
-
-          {/* INTERESTS */}
           {tab === "interests" && <InterestsTab currentUid={currentUser.uid} profiles={profiles} />}
-
-          {/* SEARCH */}
+          {tab === "chats" && <ChatList currentUid={currentUser.uid} currentProfile={currentProfile} matches={matchedIds} profiles={profiles} onOpenChat={(chatId, profile) => { setActiveChatId(chatId); setActiveChatProfile(profile); }} />}
           {tab === "search" && (
             <div style={{ padding: 16 }}>
               <div style={{ background: "#fff", borderRadius: 14, display: "flex", alignItems: "center", padding: "10px 14px", gap: 10, border: "1px solid #F0E8E2", marginBottom: 12 }}>
@@ -574,32 +481,24 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
                 <input style={{ flex: 1, border: "none", outline: "none", fontSize: 14, color: "#1A0F0A", background: "transparent", fontFamily: "inherit" }} placeholder="Search by name, profession, city..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
               </div>
               <div style={{ fontSize: 12, color: "#8A7067", marginBottom: 12 }}>{filtered.length} profiles found</div>
-              {filtered.map(p => <ProfileCard key={p.uid} profile={p} liked={likedIds.includes(p.uid)} onLike={handleLike} onView={setSelectedProfile} onSendInterest={(p) => setInterestModal(p)} interestSent={sentInterests.includes(p.uid)} />)}
+              {filtered.map(p => <ProfileCard key={p.uid} profile={p} liked={likedIds.includes(p.uid)} onLike={handleLike} onView={setSelectedProfile} onSendInterest={p => setInterestModal(p)} interestSent={sentInterests.includes(p.uid)} />)}
             </div>
           )}
-
-          {/* PROFILE */}
           {tab === "profile" && <MyProfileTab profile={currentProfile} currentUser={currentUser} onSignOut={onSignOut} onAdminOpen={() => setShowAdmin(true)} />}
         </div>
 
-        {/* Bottom Nav */}
         <div style={{ height: 82, background: "#FDFAF6", borderTop: "1px solid #F0EAE0", display: "flex", alignItems: "center", justifyContent: "space-around", paddingBottom: 8, flexShrink: 0 }}>
           {NAV.map(n => (
             <button key={n.id} onClick={() => setTab(n.id)} style={{ background: tab === n.id ? "#FFF0EB" : "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", padding: "6px 14px", borderRadius: 12, position: "relative" }}>
               <span style={{ fontSize: 20, color: tab === n.id ? "#B5451B" : "#BBA99A" }}>{n.icon}</span>
-              {n.id === "interests" && pendingCount > 0 && (
-                <div style={{ position: "absolute", top: 2, right: 8, width: 16, height: 16, background: "#e74c6b", borderRadius: "50%", fontSize: 9, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{pendingCount}</div>
-              )}
+              {n.id === "interests" && pendingCount > 0 && <div style={{ position: "absolute", top: 2, right: 8, width: 16, height: 16, background: "#e74c6b", borderRadius: "50%", fontSize: 9, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{pendingCount}</div>}
+              {n.id === "chats" && unreadChats > 0 && <div style={{ position: "absolute", top: 2, right: 8, width: 16, height: 16, background: "#22C55E", borderRadius: "50%", fontSize: 9, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{unreadChats}</div>}
               <span style={{ fontSize: 10, color: tab === n.id ? "#B5451B" : "#BBA99A", fontWeight: tab === n.id ? 600 : 400 }}>{n.label}</span>
             </button>
           ))}
         </div>
       </div>
-
-      {/* Interest Modal */}
-      {interestModal && (
-        <SendInterestModal profile={interestModal} onSend={handleSendInterest} onClose={() => setInterestModal(null)} loading={sendingInterest} />
-      )}
+      {interestModal && <SendInterestModal profile={interestModal} onSend={handleSendInterest} onClose={() => setInterestModal(null)} loading={sendingInterest} />}
     </div>
   );
 }
@@ -607,7 +506,6 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
 const appShell = { display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#F0EBE3", fontFamily: "'Palatino Linotype', Georgia, serif" };
 const appContainer = { width: 390, height: 844, background: "#FDFAF6", borderRadius: 44, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 32px 80px rgba(0,0,0,0.18)" };
 
-// ── Root ──────────────────────────────────────────────────────────────────────
 export default function App() {
   const { user, profile, loading } = useAuth();
   const [forceOnboarding, setForceOnboarding] = useState(false);
