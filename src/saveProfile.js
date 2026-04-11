@@ -1,6 +1,6 @@
 // src/saveProfile.js
 //import { db } from "./firebase";
-import { auth, db } from "./Firebase";
+import { auth, db } from "./firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 // Call this after the user completes the onboarding form

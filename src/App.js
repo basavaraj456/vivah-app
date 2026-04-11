@@ -1,11 +1,11 @@
 // src/App.js
 import { useState, useEffect } from "react";
 //import { auth, db } from "./firebase";
-import { auth, db } from "./Firebase";
+import { auth, db } from "./firebase";
 import { signOut } from "firebase/auth";
 import { collection, getDocs, query, where, doc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { useAuth } from "./useAuth";
-import LoginScreen from "./LoginScreen";
+import LoginScreen from "./Loginscreen";
 import VivahOnboarding from "./VivahOnboarding";
 
 // ── Loading Screen ────────────────────────────────────────────────────────────
@@ -383,8 +383,8 @@ export default function App() {
   }
 
   if (user && !profile) {
-    return <VivahOnboarding uid={user.uid} email={user.email} onComplete={() => {}} />;
-  }
+  return <LoadingScreen />;
+}
 
   return <MatrimonyApp currentUser={user} currentProfile={profile} onSignOut={handleSignOut} />;
 }
