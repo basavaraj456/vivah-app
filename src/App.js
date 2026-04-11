@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { auth, db } from "./firebase";
 import { signOut } from "firebase/auth";
-import { collection, query, where, doc, updateDoc, arrayUnion, arrayRemove, getDoc } from "firebase/firestore";
+import { collection, getDocs, query, where, doc, updateDoc, arrayUnion, arrayRemove, getDoc } from "firebase/firestore";
 import { useAuth } from "./useAuth";
 import LoginScreen from "./Loginscreen";
 import VivahOnboarding from "./VivahOnboarding";
