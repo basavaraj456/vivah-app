@@ -8,6 +8,9 @@ import { useAuth } from "./useAuth";
 import LoginScreen from "./Loginscreen";
 import VivahOnboarding from "./VivahOnboarding";
 
+// ── IMPORTANT: Set your admin email here ─────────────────────────────────────
+const ADMIN_EMAIL = "hbasavaraj0227@gmail.com"; // 👈 Change this to YOUR email
+
 // ── Loading Screen ────────────────────────────────────────────────────────────
 function LoadingScreen() {
   return (
