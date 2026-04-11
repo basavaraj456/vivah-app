@@ -1,6 +1,7 @@
 // src/LoginScreen.js
 import { useState } from "react";
-import { auth, db } from "./firebase";
+//import { auth, db } from "./firebase";
+import { auth, db } from "./Firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,

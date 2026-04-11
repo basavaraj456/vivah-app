@@ -1,6 +1,7 @@
 // src/useAuth.js
 import { useState, useEffect } from "react";
-import { auth, db } from "./firebase";
+//import { auth, db } from "./firebase";
+import { auth, db } from "./Firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 

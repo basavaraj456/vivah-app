@@ -1,6 +1,7 @@
 // src/VivahOnboarding.js
 import { useState } from "react";
-import { db } from "./firebase";
+//import { db } from "./firebase";
+import { auth, db } from "./Firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 // ── Constants ────────────────────────────────────────────────────────────────
