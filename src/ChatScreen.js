@@ -88,7 +88,7 @@ export function ChatRoom({ chatId, currentUid, currentName, otherProfile, onBack
         )}
         {messages.map((msg, i) => {
           const isMe = msg.senderUid === currentUid;
-          const showDate = i === 0 || formatTime(messages[i-1]?.createdAt) !== formatTime(msg.createdAt);
+          
           return (
             <div key={msg.id}>
               <div style={{ display: "flex", justifyContent: isMe ? "flex-end" : "flex-start", marginBottom: 6 }}>

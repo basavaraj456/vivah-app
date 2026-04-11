@@ -128,7 +128,7 @@ function InterestsTab({ currentUid, profiles }) {
     const q2 = query(collection(db, "interests"), where("fromUid", "==", currentUid), orderBy("createdAt", "desc"));
     const unsub2 = onSnapshot(q2, snap => setSent(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     return () => { unsub1(); unsub2(); };
-  }, [currentUid]);
+  }, [currentUser.uid, matchedIds]);
 
   const handleAccept = async (interest) => {
     try {
