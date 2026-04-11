@@ -341,7 +341,7 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
   const [sendingInterest, setSendingInterest] = useState(false);
   const [sentInterests, setSentInterests] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
-  const [unreadChats, setUnreadChats] = useState(0);
+
   const [activeChatId, setActiveChatId] = useState(null);
   const [activeChatProfile, setActiveChatProfile] = useState(null);
 
@@ -355,32 +355,16 @@ function MatrimonyApp({ currentUser, currentProfile, onSignOut }) {
       setLoadingProfiles(false);
     };
 
-    // Track total unread messages across all chats
-const updateUnread = () => {
-  if (matchedIds.length === 0) return;
-  let total = 0;
-  const unsubs = matchedIds.map(uid => {
-    const ids = [currentUser.uid, uid].sort();
-    const chatId = `${ids[0]}_${ids[1]}`;
-    return onSnapshot(doc(db, "chats", chatId), snap => {
-      if (snap.exists()) {
-        const count = snap.data()[`unread_${currentUser.uid}`] || 0;
-        total += count;
-        setUnreadChats(total);
-      }
-    });
-  });
-  return () => unsubs.forEach(u => u());
-};
-updateUnread();
     fetchProfiles();
 
     const unsub1 = onSnapshot(query(collection(db, "interests"), where("fromUid", "==", currentUser.uid)), snap => setSentInterests(snap.docs.map(d => d.data().toUid)));
     const unsub2 = onSnapshot(query(collection(db, "interests"), where("toUid", "==", currentUser.uid), where("status", "==", "pending")), snap => setPendingCount(snap.size));
-    const unsub3 = onSnapshot(doc(db, "users", currentUser.uid), snap => { if (snap.exists()) setMatchedIds(snap.data().matches || []); });
+    const unsub3 = onSnapshot(doc(db, "users", currentUser.uid), snap => {
+  if (snap.exists()) setMatchedIds(snap.data().matches || []);
+});
 
-    return () => { unsub1(); unsub2(); unsub3(); };
-  }, [currentUser.uid]);
+return () => { unsub1(); unsub2(); unsub3(); };
+}, [currentUser.uid]);
 
   const handleLike = async (uid) => {
     const isLiked = likedIds.includes(uid);
@@ -492,7 +476,7 @@ updateUnread();
             <button key={n.id} onClick={() => setTab(n.id)} style={{ background: tab === n.id ? "#FFF0EB" : "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", padding: "6px 14px", borderRadius: 12, position: "relative" }}>
               <span style={{ fontSize: 20, color: tab === n.id ? "#B5451B" : "#BBA99A" }}>{n.icon}</span>
               {n.id === "interests" && pendingCount > 0 && <div style={{ position: "absolute", top: 2, right: 8, width: 16, height: 16, background: "#e74c6b", borderRadius: "50%", fontSize: 9, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{pendingCount}</div>}
-              {n.id === "chats" && unreadChats > 0 && <div style={{ position: "absolute", top: 2, right: 8, width: 16, height: 16, background: "#22C55E", borderRadius: "50%", fontSize: 9, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{unreadChats}</div>}
+              
               <span style={{ fontSize: 10, color: tab === n.id ? "#B5451B" : "#BBA99A", fontWeight: tab === n.id ? 600 : 400 }}>{n.label}</span>
             </button>
           ))}
